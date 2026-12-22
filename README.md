@@ -1,9 +1,9 @@
 # caption-pop
 
 Animated, word-by-word karaoke captions for vertical video — from a plain
-`.srt` file, with no dependencies.
+`.srt` or `.vtt` file, with no dependencies.
 
-`caption-pop` converts SRT subtitles into ASS subtitles where each word
+`caption-pop` converts SRT or WebVTT subtitles into ASS subtitles where each word
 lights up as it is spoken, sized and positioned for YouTube Shorts,
 Instagram Reels and TikTok (1080×1920, with margins that keep captions
 clear of each platform's buttons and description area).
@@ -29,8 +29,12 @@ PYTHONPATH=src python -m caption_pop.cli examples/example.srt -o captions.ass
 
 ```bash
 caption-pop episode.srt -o episode.ass --preset shorts
+caption-pop episode.vtt -o episode.ass --preset shorts
 caption-pop episode.srt -o episode.ass --preset tiktok --highlight "#00E5FF"
 ```
+
+For WebVTT, caption-pop uses cue timings and text. Cue identifiers, positioning
+settings, comments and styles are not carried over to the generated ASS.
 
 Then burn the captions into the video with ffmpeg:
 
@@ -58,9 +62,10 @@ ffmpeg -i episode.mp4 -vf "ass=episode.ass" -c:a copy episode-captioned.mp4
 ### As a library
 
 ```python
-from caption_pop import convert_srt_to_ass
+from caption_pop import convert_srt_to_ass, convert_vtt_to_ass
 
 ass = convert_srt_to_ass(open("episode.srt").read(), preset="reels")
+ass = convert_vtt_to_ass(open("episode.vtt").read(), preset="reels")
 ```
 
 ## How it works
@@ -75,7 +80,7 @@ needing word-level timestamps from a speech recogniser.
 - [ ] Word-level timing input (Whisper JSON) for exact sync
 - [ ] Two-line wrapping with a maximum characters-per-line option
 - [ ] Preset gallery with preview images
-- [ ] WebVTT input
+- [x] WebVTT input
 - [ ] Emoji-safe word splitting
 
 ## Contributing

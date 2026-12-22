@@ -5,11 +5,11 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "caption-pop"
 version = "0.1.0"
-description = "Animated word-by-word karaoke captions (SRT to ASS) for Shorts, Reels and TikTok"
+description = "Animated word-by-word karaoke captions (SRT and WebVTT to ASS) for Shorts, Reels and TikTok"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
-keywords = ["subtitles", "captions", "srt", "ass", "karaoke", "shorts", "reels", "tiktok", "ffmpeg"]
+keywords = ["subtitles", "captions", "srt", "webvtt", "ass", "karaoke", "shorts", "reels", "tiktok", "ffmpeg"]
 classifiers = [
   "License :: OSI Approved :: MIT License",
   "Programming Language :: Python :: 3",

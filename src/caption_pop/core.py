@@ -1,4 +1,4 @@
-"""Convert SRT subtitles into word-by-word karaoke ASS captions.
+"""Convert SRT and WebVTT subtitles into word-by-word karaoke ASS captions.
 
 The output is designed for vertical short-form video (YouTube Shorts,
 Instagram Reels and TikTok): large type, a strong outline, and margins
@@ -9,7 +9,9 @@ No third-party dependencies.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
+from html import unescape
 
 PRESETS = {
     # name: (play_res_x, play_res_y, font_size, margin_v, margin_lr)
@@ -25,6 +27,10 @@ _TIME_RE = re.compile(
     r"(\d+):(\d{2}):(\d{2})[,.](\d{1,3})"
 )
 _TAG_RE = re.compile(r"<[^>]+>")
+_VTT_TIMESTAMP = r"(?:[0-9]{2,}:)?[0-5][0-9]:[0-5][0-9]\.[0-9]{3}"
+_VTT_TIMING_RE = re.compile(
+    rf"({_VTT_TIMESTAMP})[ \t]+-->[ \t]+({_VTT_TIMESTAMP})(?:[ \t]+[^\n]*)?"
+)
 
 
 @dataclass(frozen=True)
@@ -66,6 +72,43 @@ def parse_srt(content: str) -> list[Cue]:
         end = _to_ms(*match.groups()[4:])
         text = " ".join(lines[time_index + 1 :])
         text = _TAG_RE.sub("", text).strip()
+        if text and end > start:
+            cues.append(Cue(start, end, text))
+    return cues
+
+
+def _vtt_time_ms(timestamp: str) -> int:
+    clock, millis = timestamp.split(".")
+    parts = clock.split(":")
+    if len(parts) == 2:
+        parts.insert(0, "0")
+    hours, minutes, seconds = parts
+    return _to_ms(hours, minutes, seconds, millis)
+
+
+def parse_vtt(content: str) -> list[Cue]:
+    """Parse WebVTT captions, skipping non-cue and malformed blocks."""
+    content = content.removeprefix("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
+    header, *blocks = re.split(r"\n(?:[ \t]*\n)+", content)
+    signature = header.split("\n", 1)[0]
+    if not re.fullmatch(r"WEBVTT(?:[ \t].*)?", signature) or "-->" in signature:
+        return []
+
+    cues = []
+    for block in blocks:
+        lines = block.split("\n")
+        if re.match(r"NOTE(?:[ \t]|$)", lines[0]):
+            continue
+        # A cue may have one identifier line before its timing line.
+        index = 0 if "-->" in lines[0] else 1
+        if index >= len(lines):
+            continue
+        match = _VTT_TIMING_RE.fullmatch(lines[index].strip())
+        if match is None:
+            continue
+        start, end = map(_vtt_time_ms, match.groups())
+        text = _TAG_RE.sub("", " ".join(line.strip() for line in lines[index + 1 :]))
+        text = unescape(text).strip()
         if text and end > start:
             cues.append(Cue(start, end, text))
     return cues
@@ -127,13 +170,46 @@ def convert_srt_to_ass(
     outline_colour: str = "#000000",
 ) -> str:
     """Convert SRT content to a complete ASS subtitle document."""
+    return _convert_to_ass(
+        content, parse_srt, "SRT", preset, font, font_size,
+        primary_colour, highlight_colour, outline_colour,
+    )
+
+
+def convert_vtt_to_ass(
+    content: str,
+    preset: str = "shorts",
+    font: str = "Arial",
+    font_size: int | None = None,
+    primary_colour: str = "#FFFFFF",
+    highlight_colour: str = "#FFD400",
+    outline_colour: str = "#000000",
+) -> str:
+    """Convert WebVTT caption text to ASS, without carrying over cue styling."""
+    return _convert_to_ass(
+        content, parse_vtt, "WebVTT", preset, font, font_size,
+        primary_colour, highlight_colour, outline_colour,
+    )
+
+
+def _convert_to_ass(
+    content: str,
+    parse_cues: Callable[[str], list[Cue]],
+    format_name: str,
+    preset: str,
+    font: str,
+    font_size: int | None,
+    primary_colour: str,
+    highlight_colour: str,
+    outline_colour: str,
+) -> str:
     if preset not in PRESETS:
         raise ValueError(
             f"unknown preset {preset!r}; choose from {', '.join(sorted(PRESETS))}"
         )
-    cues = parse_srt(content)
+    cues = parse_cues(content)
     if not cues:
-        raise ValueError("no valid SRT cues found")
+        raise ValueError(f"no valid {format_name} cues found")
 
     res_x, res_y, default_size, margin_v, margin_lr = PRESETS[preset]
     size = font_size or default_size
