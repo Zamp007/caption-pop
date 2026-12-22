@@ -7,16 +7,16 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .core import PRESETS, convert_srt_to_ass
+from .core import PRESETS, convert_srt_to_ass, convert_vtt_to_ass
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="caption-pop",
-        description="Turn SRT subtitles into animated karaoke captions (ASS) "
+        description="Turn SRT or WebVTT subtitles into animated karaoke captions (ASS) "
         "for Shorts, Reels and TikTok.",
     )
-    parser.add_argument("input", help="input .srt file")
+    parser.add_argument("input", help="input .srt or .vtt file")
     parser.add_argument("-o", "--output", help="output .ass file (default: stdout)")
     parser.add_argument(
         "--preset", choices=sorted(PRESETS), default="shorts",
@@ -34,8 +34,10 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
-        content = Path(args.input).read_text(encoding="utf-8-sig")
-        result = convert_srt_to_ass(
+        source = Path(args.input)
+        content = source.read_text(encoding="utf-8-sig")
+        convert = convert_vtt_to_ass if source.suffix.lower() == ".vtt" else convert_srt_to_ass
+        result = convert(
             content,
             preset=args.preset,
             font=args.font,
