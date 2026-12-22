@@ -1,0 +1,11 @@
+1
+00:00:00,000 --> 00:00:02,200
+Olá, eu sou a Luna!
+
+2
+00:00:02,400 --> 00:00:05,000
+Hoje vamos viajar para o futuro.
+
+3
+00:00:05,200 --> 00:00:07,500
+Você vem comigo e com o Pip?
