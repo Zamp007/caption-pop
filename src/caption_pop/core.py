@@ -94,13 +94,28 @@ def _escape_ass(text: str) -> str:
     return text.replace("\\", r"\\").replace("{", r"\{").replace("}", r"\}")
 
 
-def karaoke_text(cue: Cue) -> str:
+def _wrap_breaks(words: list[str], max_chars: int) -> set[int]:
+    """Return indexes of words that start a new line."""
+    if max_chars < 1:
+        raise ValueError("max_chars must be a positive integer")
+    breaks: set[int] = set()
+    line_length = 0
+    for index, word in enumerate(words):
+        if line_length and line_length + 1 + len(word) > max_chars:
+            breaks.add(index)
+            line_length = 0
+        line_length += len(word) + (1 if line_length else 0)
+    return breaks
+
+
+def karaoke_text(cue: Cue, max_chars: int | None = None) -> str:
     """Return cue text with ASS ``\\k`` timing per word.
 
     Each word's share of the cue duration is proportional to its length,
     which tracks natural speech better than an even split.
     """
     words = cue.text.split()
+    breaks = _wrap_breaks(words, max_chars) if max_chars is not None else set()
     if not words:
         return ""
     total_chars = sum(len(word) for word in words)
@@ -113,8 +128,10 @@ def karaoke_text(cue: Cue) -> str:
         else:
             centiseconds = max(1, round(total_cs * len(word) / total_chars))
             allocated += centiseconds
+        if index:
+            parts.append(r"\N" if index in breaks else " ")
         parts.append(rf"{{\k{centiseconds}}}{_escape_ass(word)}")
-    return " ".join(parts)
+    return "".join(parts)
 
 
 def convert_srt_to_ass(
@@ -125,6 +142,7 @@ def convert_srt_to_ass(
     primary_colour: str = "#FFFFFF",
     highlight_colour: str = "#FFD400",
     outline_colour: str = "#000000",
+    max_chars: int | None = None,
 ) -> str:
     """Convert SRT content to a complete ASS subtitle document."""
     if preset not in PRESETS:
@@ -162,7 +180,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         "Dialogue: 0,{},{},CaptionPop,,0,0,0,,{}".format(
             format_ass_time(cue.start_ms),
             format_ass_time(cue.end_ms),
-            karaoke_text(cue),
+            karaoke_text(cue, max_chars=max_chars),
         )
         for cue in cues
     ]

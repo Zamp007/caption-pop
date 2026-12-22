@@ -51,6 +51,8 @@ ffmpeg -i episode.mp4 -vf "ass=episode.ass" -c:a copy episode-captioned.mp4
 ### Options
 
 - `--font`, `--font-size` — typeface and size
+- `--max-chars` — wrap at word boundaries, counting spaces as characters;
+  a word longer than the limit remains intact (default: no explicit wrapping)
 - `--primary` — colour of words not yet spoken (`#RRGGBB`)
 - `--highlight` — colour of the word being spoken
 - `--outline` — outline colour
