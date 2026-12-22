@@ -24,6 +24,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--font", default="Arial", help="font family name")
     parser.add_argument("--font-size", type=int, default=None, help="font size")
+    parser.add_argument(
+        "--max-chars", type=int, default=None,
+        help="maximum characters per line (long words stay intact)",
+    )
     parser.add_argument("--primary", default="#FFFFFF", help="unsung word colour")
     parser.add_argument("--highlight", default="#FFD400", help="sung word colour")
     parser.add_argument("--outline", default="#000000", help="outline colour")
@@ -43,6 +47,7 @@ def main(argv: list[str] | None = None) -> int:
             primary_colour=args.primary,
             highlight_colour=args.highlight,
             outline_colour=args.outline,
+            max_chars=args.max_chars,
         )
     except (OSError, ValueError) as error:
         print(f"caption-pop: {error}", file=sys.stderr)
