@@ -1,5 +1,7 @@
 # caption-pop
 
+English · [Português (Brasil)](README.pt-BR.md)
+
 Animated, word-by-word karaoke captions for vertical video — from a plain
 `.srt` file, with no dependencies.
 
