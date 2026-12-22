@@ -1,0 +1,17 @@
+[Script Info]
+Title: caption-pop
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: CaptionPop,Arial,72,&H0000D4FF,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,6,2,2,70,70,360,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:02.20,CaptionPop,,0,0,0,,{\k59}Olá, {\k29}eu {\k44}sou {\k15}a {\k73}Luna!
+Dialogue: 0,0:00:02.40,0:00:05.00,CaptionPop,,0,0,0,,{\k39}Hoje {\k48}vamos {\k58}viajar {\k39}para {\k10}o {\k66}futuro.
+Dialogue: 0,0:00:05.20,0:00:07.50,CaptionPop,,0,0,0,,{\k42}Você {\k31}vem {\k63}comigo {\k10}e {\k31}com {\k10}o {\k43}Pip?
