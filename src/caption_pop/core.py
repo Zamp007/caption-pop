@@ -9,6 +9,7 @@ No third-party dependencies.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 PRESETS = {
@@ -127,13 +128,29 @@ def convert_srt_to_ass(
     outline_colour: str = "#000000",
 ) -> str:
     """Convert SRT content to a complete ASS subtitle document."""
+    cues = parse_srt(content)
+    if not cues:
+        raise ValueError("no valid SRT cues found")
+
+    return _render_ass(
+        ((cue.start_ms, cue.end_ms, karaoke_text(cue)) for cue in cues),
+        preset, font, font_size, primary_colour, highlight_colour, outline_colour,
+    )
+
+
+def _render_ass(
+    events: Iterable[tuple[int, int, str]],
+    preset: str,
+    font: str,
+    font_size: int | None,
+    primary_colour: str,
+    highlight_colour: str,
+    outline_colour: str,
+) -> str:
     if preset not in PRESETS:
         raise ValueError(
             f"unknown preset {preset!r}; choose from {', '.join(sorted(PRESETS))}"
         )
-    cues = parse_srt(content)
-    if not cues:
-        raise ValueError("no valid SRT cues found")
 
     res_x, res_y, default_size, margin_v, margin_lr = PRESETS[preset]
     size = font_size or default_size
@@ -158,12 +175,10 @@ Style: CaptionPop,{font},{size},{highlight},{primary},{outline},&H64000000,-1,0,
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
-    events = [
+    lines = [
         "Dialogue: 0,{},{},CaptionPop,,0,0,0,,{}".format(
-            format_ass_time(cue.start_ms),
-            format_ass_time(cue.end_ms),
-            karaoke_text(cue),
+            format_ass_time(start_ms), format_ass_time(end_ms), text,
         )
-        for cue in cues
+        for start_ms, end_ms, text in events
     ]
-    return header + "\n".join(events) + "\n"
+    return header + "\n".join(lines) + "\n"
